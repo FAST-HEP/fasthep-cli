@@ -5,6 +5,7 @@ from typing import Any
 
 ROOT_TREE_SOURCE_SPEC = {
     "name": "root_tree",
+    "kind": "source",
     "params": {},
     "outputs": {"stream": "event_stream"},
 }
