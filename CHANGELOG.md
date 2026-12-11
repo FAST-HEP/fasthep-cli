@@ -12,6 +12,28 @@ stays empty.
 
 ## [Unreleased]
 
+## [2026.12.1] - 2026-12-11
+
+### Added
+
+- **Breaking**: **diff**: Choose sections and exit policy for fasthep diff (2026-11-05)
+- **diff**: Print every difference grouped by section (2026-11-05)
+- **diff**: Emit a versioned JSON envelope and typed errors (2026-11-05)
+- **run**: List derived dataset partitions (2026-11-17)
+- **run**: Select a dataset with --dataset in per-dataset mode (2026-11-18)
+- **run**: Report a binding or plan conflict as an error and name the run roots of a per-dataset run (2026-11-23)
+
+### Changed
+
+- **logo**: Let each command decide whether the logo is printed (2026-11-05)
+
+### Fixed
+
+- **diff**: Report unreadable plans as exit 2 and show what a relocation changed (2026-11-05)
+- **run**: Report partition listing errors (2026-11-17)
+- **testing**: Give the test source spec the kind the spec contract requires (2026-12-03)
+- **tools**: Do not print the logo before tools run --json (2026-11-05)
+
 ## [2026.11.1] - 2026-11-02
 
 ### Added
