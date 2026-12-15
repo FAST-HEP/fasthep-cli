@@ -70,7 +70,7 @@ def write_empty_plan(tmp_path: Path, *, variation: str | None = None) -> Path:
             "strategy": "default",
             "config": {},
         },
-        "execution_hooks": [],
+        "hooks": [],
         "data_flow": {},
         "partitions": [],
         "nodes": [],
