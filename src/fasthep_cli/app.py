@@ -12,6 +12,7 @@ from fasthep_toolbench.http import download_from_json
 from fasthep_toolbench.package import find_fast_hep_packages, find_hep_packages
 
 from fasthep_cli import __version__
+from fasthep_cli.commands.branches import branches_command
 from fasthep_cli.commands.compile import compile_command
 from fasthep_cli.commands.diff import diff_command
 from fasthep_cli.commands.init import init_command
@@ -138,6 +139,9 @@ app.command("diff", cls=logo_command(lambda ctx: ctx.params["json_output"]))(
     diff_command
 )
 app.command("show-defaults", cls=FastHepCommand)(show_defaults_command)
+app.command("branches", cls=logo_command(lambda ctx: ctx.params["json_output"]))(
+    branches_command
+)
 app.add_typer(provenance_app, name="provenance")
 app.add_typer(inspect_app, name="inspect")
 app.add_typer(render_app, name="render")

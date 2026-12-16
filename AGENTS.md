@@ -31,7 +31,8 @@ arguments, call public APIs, format the result and return the right exit code.
   rather than duplicating them in CLI command modules.
 - `fasthep-carpenter` and experiment analysis packages own analysis operations
   and workflow semantics. Do not import companion-package internals to implement
-  CLI behaviour.
+  CLI behaviour. The one public carpenter API used is `fasthep_carpenter.branch_report` (the
+  `branches` command).
 
 ## Command Surface
 
@@ -41,7 +42,7 @@ arguments, call public APIs, format the result and return the right exit code.
   `commands/compile.py`, `commands/run.py`, `commands/run_plan.py`,
   `commands/diff.py`
 - Project setup: `commands/init.py`
-- Inspection: `commands/inspect.py`
+- Inspection: `commands/inspect.py`; branch sets per stage: `commands/branches.py`
 - Rendering: `commands/render.py`
 - Provenance: `commands/provenance.py`
 - External tools and DAS discovery: `commands/tools.py`
