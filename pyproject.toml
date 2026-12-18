@@ -24,10 +24,11 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
+    "fasthep-carpenter >=2026.12.2",
     "fasthep-flow >=2026.12.1",
     "fasthep-curator >=2026.10.1",
     "fasthep-render >=2026.10.1",
-    "fasthep-toolbench[display,http] >=2026.10.1",
+    "fasthep-toolbench[display,http] >=2026.12.1",
     "rich",
     "typer >= 0.27.0",
 ]

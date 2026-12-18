@@ -166,6 +166,21 @@ fasthep inspect schema input.root \
   --format alignment
 ```
 
+List the ROOT branches per stage and check a skim against the workflows that read it, before
+anything runs. The first workflow is the producer, the others are its consumers; the schema and the
+branch sizes come from the first input file (or `--file`):
+
+```bash
+fasthep branches skim.yaml analysis.yaml training.yaml
+fasthep branches skim.yaml analysis.yaml --sets --json
+```
+
+The tables are `missing` (a consumer requires a branch the skim does not write; exit code 1),
+`unused` (written, read by nobody; the storage they take is estimated from the input file),
+`passed_through` and `derived` (written under the name it is read, or newly), and `unknown`
+(patterns and generated counters, never counted as missing or unused). A consumer that reads files
+the skim does not write is an error (exit code 2).
+
 Download workshop/example datasets:
 
 ```bash
