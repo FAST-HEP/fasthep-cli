@@ -682,7 +682,8 @@ def test_moved_entry_with_unchanged_resolved_display_shows_declared(
     out = _invoke(*map(str, paths)).stdout
 
     assert "  moved  " in out
-    assert "    from: wf.yaml\n    to: ../wf.yaml\n" in out
+    # a relative path leaving the project is labelled external (flow plan diff)
+    assert "    from: wf.yaml\n    to: ../wf.yaml (external)\n" in out
 
 
 def test_moved_entry_shows_labels_for_external_paths(tmp_path: Path) -> None:
