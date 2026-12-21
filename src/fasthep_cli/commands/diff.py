@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import unicodedata
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -36,6 +37,31 @@ def _exit_code(report: PlanDiffReport, *, strict: bool) -> int:
     return 0 if satisfied else 1
 
 
+def _scope_line(
+    section: list[DiffSection],
+    ignore: list[DiffSection],
+    included: tuple[DiffSection, ...],
+    ignored: tuple[DiffSection, ...],
+) -> str | None:
+    """Name the narrowed scope; ``None`` when every section is compared."""
+    if not section and not ignore:
+        return None
+    if section:
+        names = [s.value for s in included if s not in ignored]
+        return f"Scope: {', '.join(names)}"
+    return f"Scope: all sections except {', '.join(s.value for s in ignored)}"
+
+
+def _escape_controls(text: str) -> str:
+    """Show control characters (except tab and newline) as escapes, so values cannot drive the terminal."""
+    return "".join(
+        c.encode("unicode_escape").decode("ascii")
+        if c not in "\t\n" and unicodedata.category(c) == "Cc"
+        else c
+        for c in text
+    )
+
+
 def _summary(report: PlanDiffReport, *, strict: bool) -> str:
     if report.equal:
         return "Plans equal."
@@ -53,8 +79,10 @@ def _format_value(value: object) -> list[str]:
     if isinstance(value, str) and "\n" in value:
         return value.split("\n")
     if isinstance(value, dict | list):
-        return json.dumps(value, indent=2, sort_keys=True).split("\n")
-    return [json.dumps(value)]
+        return json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False).split(
+            "\n"
+        )
+    return [json.dumps(value, ensure_ascii=False)]
 
 
 def _label_suffix(display: dict[str, Any]) -> str:
@@ -65,7 +93,8 @@ def _value_lines(
     label: str, value: object, display: dict[str, Any] | None
 ) -> list[str]:
     if display is not None:
-        return [f"    {label}: {json.dumps(display['value'])}{_label_suffix(display)}"]
+        shown = json.dumps(display["value"], ensure_ascii=False)
+        return [f"    {label}: {shown}{_label_suffix(display)}"]
     lines = _format_value(value)
     if len(lines) == 1:
         return [f"    {label}: {lines[0]}"]
@@ -107,8 +136,12 @@ def _entry_lines(entry: PlanDiffEntry) -> list[str]:
     return lines
 
 
-def _render_report(report: PlanDiffReport, *, strict: bool) -> str:
+def _render_report(
+    report: PlanDiffReport, *, strict: bool, scope_line: str | None = None
+) -> str:
     lines = [_summary(report, strict=strict)]
+    if scope_line:
+        lines.append(scope_line)
     for section in DiffSection:
         entries = [e for e in report.entries if e.section is section]
         if not entries:
@@ -116,7 +149,7 @@ def _render_report(report: PlanDiffReport, *, strict: bool) -> str:
         lines.append(f"[{section.value}]")
         for entry in entries:
             lines.extend(_entry_lines(entry))
-    return "\n".join(lines)
+    return _escape_controls("\n".join(lines))
 
 
 def _error_details(error: PlanDiffError) -> dict[str, Any]:
@@ -136,8 +169,8 @@ def _error_details(error: PlanDiffError) -> dict[str, Any]:
 
 def _envelope(
     *,
-    old: Path,
-    new: Path,
+    old: str,
+    new: str,
     resolved: dict[str, str | None],
     included: tuple[DiffSection, ...],
     ignored: tuple[DiffSection, ...],
@@ -150,7 +183,7 @@ def _envelope(
     return {
         "cli_schema_version": 1,
         "command": "diff",
-        "inputs": {"old": str(old), "new": str(new)},
+        "inputs": {"old": old, "new": new},
         "resolved": resolved,
         "scope": {
             "include": [s.value for s in included],
@@ -166,18 +199,16 @@ def _envelope(
 
 def diff_command(
     old: Annotated[
-        Path,
+        str,
         typer.Argument(
             metavar="OLD",
-            readable=False,
             help="Plan file, build directory or compile/ directory.",
         ),
     ],
     new: Annotated[
-        Path,
+        str,
         typer.Argument(
             metavar="NEW",
-            readable=False,
             help="Plan file, build directory or compile/ directory.",
         ),
     ],
@@ -237,9 +268,9 @@ def diff_command(
         return json.dumps(envelope, indent=2, sort_keys=True)
 
     try:
-        old_plan = resolve_plan_input(old)
+        old_plan = resolve_plan_input(Path(old))
         resolved["old"] = str(old_plan)
-        new_plan = resolve_plan_input(new)
+        new_plan = resolve_plan_input(Path(new))
         resolved["new"] = str(new_plan)
         report = diff_plan_files(old_plan, new_plan)
     except Exception as exc:
@@ -259,8 +290,9 @@ def diff_command(
     if json_output:
         typer.echo(document(code, report, None))
     else:
-        typer.echo(_render_report(report, strict=strict))
+        scope_line = _scope_line(section or [], ignore or [], included, ignored)
+        typer.echo(_render_report(report, strict=strict, scope_line=scope_line))
         for warning in report.warnings:
-            typer.echo(f"warning: {warning.message}", err=True)
+            typer.echo(_escape_controls(f"warning: {warning.message}"), err=True)
     if code:
         raise typer.Exit(code=code)

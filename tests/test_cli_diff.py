@@ -694,3 +694,56 @@ def test_moved_entry_shows_labels_for_external_paths(tmp_path: Path) -> None:
     out = _invoke(*map(str, paths)).stdout
 
     assert "    to: /zzz/q.yaml (external)\n" in out
+
+
+def test_non_ascii_values_are_printed_as_text(tmp_path: Path) -> None:
+    old = _with_params(_plan(), name="plain")
+    new = _with_params(_plan(), name="café ✓")
+    paths = _pair(tmp_path, old, new)
+
+    out = _invoke(*map(str, paths)).stdout
+
+    assert '    new: "café ✓"\n' in out
+    assert "\\u00e9" not in out
+
+
+def test_control_characters_in_values_do_not_reach_the_terminal(tmp_path: Path) -> None:
+    old = _with_params(_plan(), text="a\nb")
+    new = _with_params(_plan(), text="a\r\nb\x1b[31m\x7f\nc\tz")
+    paths = _pair(tmp_path, old, new)
+
+    out = _invoke(*map(str, paths)).stdout
+
+    assert not {"\r", "\x1b", "\x7f"} & set(out)
+    assert "      a\\r\n" in out
+    assert "      b\\x1b[31m\\x7f\n" in out
+    assert "      c\tz\n" in out
+
+
+def test_json_inputs_keep_the_arguments_as_typed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _pair(tmp_path, _plan(), _plan())
+    monkeypatch.chdir(tmp_path)
+
+    result = _invoke("--json", "./old.yaml", "sub/../new.yaml")
+
+    inputs = _json(result)["inputs"]
+    assert inputs == {"old": "./old.yaml", "new": "sub/../new.yaml"}
+
+
+def test_summary_is_followed_by_the_scope_when_one_is_applied(tmp_path: Path) -> None:
+    paths = _pair(tmp_path, *_semantic())
+    args = [str(p) for p in paths]
+
+    section = _invoke("--section", "provenance", *args).stdout.splitlines()
+    ignore = _invoke("--ignore", "provenance", *args).stdout.splitlines()
+    both = _invoke(
+        "--section", "graph", "--section", "data", "--ignore", "data", *args
+    ).stdout.splitlines()
+    default = _invoke(*args).stdout
+
+    assert section[:2] == ["Plans equal.", "Scope: provenance"]
+    assert ignore[1] == "Scope: all sections except provenance"
+    assert both[1] == "Scope: graph"
+    assert "Scope:" not in default
